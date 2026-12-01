@@ -1,0 +1,105 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "baseBranchPatterns": [
+    "main"
+  ],
+  "mode": "full",
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "branchConcurrentLimit": 0,
+  "commitMessageLowerCase": "auto",
+  "semanticCommits": "enabled",
+  "semanticCommitType": "feat",
+  "ignorePaths": [
+    "docs"
+  ],
+  "labels": [
+    "renovate"
+  ],
+  "postUpdateOptions": [
+    "gomodTidy",
+    "gomodUpdateImportPaths"
+  ],
+  "flux": {
+    "managerFilePatterns": [
+      "/^.*flux\\.yaml$/"
+    ]
+  },
+  "devbox": {
+    "enabled": true,
+    "lockFileMaintenance": {
+      "enabled": true
+    }
+  },
+  "packageRules": [
+    {
+      "description": "Group all CI and Flux updates into a single PR",
+      "matchManagers": [
+        "github-actions",
+        "flux"
+      ],
+      "groupName": "all-ci-updates",
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ]
+    },
+    {
+      "description": "Keep devbox.json and devbox.lock in sync: one PR for all devbox.json changes, rebased (and devbox.lock regenerated) whenever the base branch moves",
+      "matchFileNames": [
+        "devbox.json",
+        "devbox.lock"
+      ],
+      "groupName": "devbox-toolchain",
+      "rebaseWhen": "behind-base-branch"
+    },
+    {
+      "description": "cosign-installer is managed manually",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "sigstore/cosign-installer"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "grc.store requires the trusted publisher's v1 tag in its OIDC identity",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "revanite-io/pvtr-publish-results"
+      ],
+      "pinDigests": false,
+      "enabled": false
+    },
+    {
+      "description": "Wait 14 days before adopting new code, image, CI and tooling releases",
+      "matchManagers": [
+        "github-actions",
+        "flux",
+        "gomod",
+        "dockerfile",
+        "docker-compose",
+        "devbox",
+        "custom.regex"
+      ],
+      "minimumReleaseAge": "14 days"
+    },
+    {
+      "description": "Helm chart updates are adopted immediately",
+      "matchManagers": [
+        "helmv3",
+        "helm-values"
+      ],
+      "minimumReleaseAge": null
+    }
+  ]
+}
