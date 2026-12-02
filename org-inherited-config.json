@@ -3,7 +3,9 @@
   "extends": [
     "config:recommended",
     ":dependencyDashboard",
-    "helpers:pinGitHubActionDigests"
+    "helpers:pinGitHubActionDigests",
+    "customManagers:githubActionsVersions",
+    "customManagers:makefileVersions"
   ],
   "baseBranchPatterns": [
     "main"

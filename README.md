@@ -55,7 +55,7 @@ npx --yes --package renovate -- renovate-config-validator --strict org-inherited
 
 | Setting | Value | Effect |
 | --- | --- | --- |
-| `extends` | `config:recommended`, `:dependencyDashboard`, `helpers:pinGitHubActionDigests` | Renovate's recommended defaults, a Dependency Dashboard issue, and GitHub Actions pinned to commit digests. |
+| `extends` | `config:recommended`, `:dependencyDashboard`, `helpers:pinGitHubActionDigests`, `customManagers:githubActionsVersions`, `customManagers:makefileVersions` | Renovate's recommended defaults, a Dependency Dashboard issue, GitHub Actions pinned to commit digests, and versions annotated with `# renovate:` comments in workflows and Makefiles (see [Custom managers](#custom-managers)). |
 | `baseBranchPatterns` | `main` | Only `main` receives updates. |
 | `prHourlyLimit`, `prConcurrentLimit`, `branchConcurrentLimit` | `0` | No limits on PR or branch creation. |
 | `semanticCommits`, `semanticCommitType`, `commitMessageLowerCase` | `enabled`, `feat`, `auto` | Conventional Commit messages such as `feat(deps): ...`. |
@@ -64,6 +64,44 @@ npx --yes --package renovate -- renovate-config-validator --strict org-inherited
 | `postUpdateOptions` | `gomodTidy`, `gomodUpdateImportPaths` | `go mod tidy` runs and import paths are rewritten on Go module updates. |
 | `flux.managerFilePatterns` | `/^.*flux\.yaml$/` | Flux resources are detected in `*flux.yaml` files. |
 | `devbox` | enabled, with lock file maintenance | `devbox.json` packages are updated and `devbox.lock` is refreshed periodically. |
+
+### Custom managers
+
+Two built-in [`customManagers` presets](https://docs.renovatebot.com/presets-customManagers/) update versions that no standard manager detects. They only act on a `*_VERSION` variable directly below a `# renovate:` comment, so they match nothing in repositories without such annotations.
+
+| Preset | Files |
+| --- | --- |
+| [`customManagers:githubActionsVersions`](https://docs.renovatebot.com/presets-customManagers/#custommanagersgithubactionsversions) | GitHub workflow and action files (`.github/workflows/`, `.github/actions/`, `action.yml`) |
+| [`customManagers:makefileVersions`](https://docs.renovatebot.com/presets-customManagers/#custommanagersmakefileversions) | `Makefile`, `makefile`, `GNUmakefile`, `*.mk` |
+
+Both run as the `custom.regex` manager, so the 14-day release age applies to them.
+
+#### Usage
+
+Put a `# renovate:` comment with the `datasource` and `depName` on the line directly above the version variable. The variable name must end in `_VERSION`. Optional fields are `packageName`, `versioning`, `extractVersion` and, for Makefiles, `registryUrl`.
+
+In a GitHub workflow (`env` at workflow, job or step level):
+
+```yaml
+env:
+  # renovate: datasource=github-releases depName=renovatebot/renovate
+  RENOVATE_VERSION: 41.0.0
+  # renovate: datasource=go depName=sigs.k8s.io/controller-tools
+  CONTROLLER_TOOLS_VERSION: v0.18.0
+```
+
+In a Makefile (`=`, `:=`, `::=` and `?=` all work):
+
+```makefile
+# renovate: datasource=github-releases depName=kubernetes-sigs/kind
+KIND_VERSION ?= v0.29.0
+# renovate: datasource=docker depName=kindest/node
+KIND_NODE_VERSION := v1.33.1
+# renovate: datasource=github-tags depName=helm/helm extractVersion=^v(?<version>.*)$
+HELM_VERSION ?= 3.18.0
+```
+
+Renovate then opens PRs that bump the value after the `=` or `:`, keeping the comment in place.
 
 ### Grouping
 
