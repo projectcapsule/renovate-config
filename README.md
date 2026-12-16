@@ -67,14 +67,16 @@ npx --yes --package renovate -- renovate-config-validator --strict org-inherited
 
 ### Custom managers
 
-Two built-in [`customManagers` presets](https://docs.renovatebot.com/presets-customManagers/) update versions that no standard manager detects. They only act on a `*_VERSION` variable directly below a `# renovate:` comment, so they match nothing in repositories without such annotations.
+The baseline also defines its own manager for [Kubernetes versions in the e2e matrix](#kubernetes-versions-in-the-e2e-matrix).
+
+Two built-in [`customManagers` presets](https://docs.renovatebot.com/presets-customManagers/) update versions that no standard manager detects. The presets only act on a `*_VERSION` variable directly below a `# renovate:` comment, so they match nothing in repositories without such annotations.
 
 | Preset | Files |
 | --- | --- |
 | [`customManagers:githubActionsVersions`](https://docs.renovatebot.com/presets-customManagers/#custommanagersgithubactionsversions) | GitHub workflow and action files (`.github/workflows/`, `.github/actions/`, `action.yml`) |
 | [`customManagers:makefileVersions`](https://docs.renovatebot.com/presets-customManagers/#custommanagersmakefileversions) | `Makefile`, `makefile`, `GNUmakefile`, `*.mk` |
 
-Both run as the `custom.regex` manager, so the 14-day release age applies to them.
+Both presets run as the `custom.regex` manager, so the 14-day release age applies to them.
 
 #### Usage
 
@@ -103,12 +105,36 @@ HELM_VERSION ?= 3.18.0
 
 Renovate then opens PRs that bump the value after the `=` or `:`, keeping the comment in place.
 
+#### Kubernetes versions in the e2e matrix
+
+A regex manager defined in this config, backed by the custom datasource `custom.kind-node`, keeps the Kubernetes versions of an e2e matrix on the newest minors that kind publishes. It only reads `.github/workflows/e2e.yml` (or `e2e.yaml`), and only lines with a `# renovate: kind-node latest-<n>` comment.
+
+Put each version on its own line, in single quotes, with the comment on the same line:
+
+```yaml
+strategy:
+  matrix:
+    kubernetes:
+      - 'v1.34.11' # renovate: kind-node latest-3
+      - 'v1.35.8' # renovate: kind-node latest-2
+      - 'v1.36.4' # renovate: kind-node latest-1
+      - 'v1.37.0' # renovate: kind-node latest-0
+```
+
+`latest-<n>` is how many minors the line stays behind the newest one: `latest-0` is the newest minor, `latest-1` the one before it. Each line gets the highest patch release of its minor. When kind publishes a new minor, every line moves up by one, so the matrix keeps its size. To test more or fewer minors, add or remove lines.
+
+The datasource reads the 100 most recently updated [`kindest/node`](https://hub.docker.com/r/kindest/node/tags) tags from Docker Hub and ignores pre-releases. All lines are updated in one PR (group `e2e-kubernetes-versions`).
+
+> [!WARNING]
+> The 14-day release age for `custom.regex` also applies here, but the datasource provides no release timestamps. Renovate therefore treats every new version as pending and does not open the PR on its own. Request it from the Dependency Dashboard, or set `minimumReleaseAge` to `null` for `custom.kind-node` in a repository's `packageRules`.
+
 ### Grouping
 
 | Group | Matches | Notes |
 | --- | --- | --- |
 | `all-ci-updates` | `github-actions` and `flux` updates (major, minor, patch) | One PR for CI and Flux changes. |
 | `devbox-toolchain` | Every update in `devbox.json` / `devbox.lock` | Package bumps and versions pinned in `devbox.json` env vars share one PR, so `devbox.json` and `devbox.lock` stay in sync. The branch is rebased, and `devbox.lock` regenerated, whenever `main` moves (`rebaseWhen: behind-base-branch`). Lock file maintenance remains a separate PR that only touches `devbox.lock`. |
+| `e2e-kubernetes-versions` | `custom.kind-node` updates | One PR for all Kubernetes versions in the e2e matrix (see [Kubernetes versions in the e2e matrix](#kubernetes-versions-in-the-e2e-matrix)). |
 
 ### Release age
 
