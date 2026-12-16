@@ -125,8 +125,10 @@ strategy:
 
 The datasource reads the 100 most recently updated [`kindest/node`](https://hub.docker.com/r/kindest/node/tags) tags from Docker Hub and ignores pre-releases. All lines are updated in one PR (group `e2e-kubernetes-versions`).
 
-> [!WARNING]
-> The 14-day release age for `custom.regex` also applies here, but the datasource provides no release timestamps. Renovate therefore treats every new version as pending and does not open the PR on its own. Request it from the Dependency Dashboard, or set `minimumReleaseAge` to `null` for `custom.kind-node` in a repository's `packageRules`.
+The 14-day release age for `custom.regex` also applies here. The datasource reports each tag's push date (`tag_last_pushed`) as its release timestamp, so Renovate opens the PR on its own once a version is 14 days old. If kind pushes a tag again, its waiting period restarts.
+
+> [!NOTE]
+> The offsets count a new minor as soon as it is published, but the release age is checked per version. During the first 14 days of a new minor, the `latest-0` line can stay on the previous minor while the other lines already move up, so a PR opened in that window can list the same minor twice. Wait for the `latest-0` update before merging it.
 
 ### Grouping
 
