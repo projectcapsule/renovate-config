@@ -67,7 +67,7 @@ npx --yes --package renovate -- renovate-config-validator --strict org-inherited
 
 ### Custom managers
 
-The baseline also defines its own manager for [Kubernetes versions in the e2e matrix](#kubernetes-versions-in-the-e2e-matrix).
+The baseline also defines its own managers for [Kubernetes versions in the e2e matrix](#kubernetes-versions-in-the-e2e-matrix) and the [kind node image in Taskfiles](#kind-node-image-in-taskfiles).
 
 Two built-in [`customManagers` presets](https://docs.renovatebot.com/presets-customManagers/) update versions that no standard manager detects. The presets only act on a `*_VERSION` variable directly below a `# renovate:` comment, so they match nothing in repositories without such annotations.
 
@@ -130,13 +130,24 @@ The 14-day release age for `custom.regex` also applies here. The datasource repo
 > [!NOTE]
 > The offsets count a new minor as soon as it is published, but the release age is checked per version. During the first 14 days of a new minor, the `latest-0` line can stay on the previous minor while the other lines already move up, so a PR opened in that window can list the same minor twice. Wait for the `latest-0` update before merging it.
 
+#### Kind node image in Taskfiles
+
+A second regex manager uses the same `custom.kind-node` datasource to update the default `KIND_NODE_IMAGE`. It only reads `Taskfile.yml` (or `Taskfile.yaml`) in the repository root. Without a comment, the image follows the newest minor (`latest-0`). To stay behind it, add the same `# renovate: kind-node latest-<n>` comment as in the e2e matrix at the end of the line:
+
+```yaml
+vars:
+  KIND_NODE_IMAGE: '{{.KIND_NODE_IMAGE | default "kindest/node:v1.36.4"}}' # renovate: kind-node latest-1
+```
+
+The update is part of the `e2e-kubernetes-versions` PR, and the 14-day release age applies. Images pinned to a digest (`@sha256:...`) are not matched.
+
 ### Grouping
 
 | Group | Matches | Notes |
 | --- | --- | --- |
 | `all-ci-updates` | `github-actions` and `flux` updates (major, minor, patch) | One PR for CI and Flux changes. |
 | `devbox-toolchain` | Every update in `devbox.json` / `devbox.lock` | Package bumps and versions pinned in `devbox.json` env vars share one PR, so `devbox.json` and `devbox.lock` stay in sync. The branch is rebased, and `devbox.lock` regenerated, whenever `main` moves (`rebaseWhen: behind-base-branch`). Lock file maintenance remains a separate PR that only touches `devbox.lock`. |
-| `e2e-kubernetes-versions` | `custom.kind-node` updates | One PR for all Kubernetes versions in the e2e matrix (see [Kubernetes versions in the e2e matrix](#kubernetes-versions-in-the-e2e-matrix)). |
+| `e2e-kubernetes-versions` | `custom.kind-node` updates | One PR for all Kubernetes versions in the e2e matrix and the default kind node image in `Taskfile.yml` (see [Kubernetes versions in the e2e matrix](#kubernetes-versions-in-the-e2e-matrix) and [Kind node image in Taskfiles](#kind-node-image-in-taskfiles)). |
 
 ### Release age
 

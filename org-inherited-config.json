@@ -104,7 +104,7 @@
       "minimumReleaseAge": null
     },
     {
-      "description": "Keep the e2e matrix on the latest n Kubernetes minors in a single PR",
+      "description": "Update the Kubernetes versions of the e2e matrix and the Taskfile kind node image in a single PR",
       "matchDatasources": [
         "custom.kind-node"
       ],
@@ -135,6 +135,21 @@
       "packageNameTemplate": "kindest/node",
       "datasourceTemplate": "custom.kind-node",
       "extractVersionTemplate": "^{{{offset}}}/(?<version>.+)$",
+      "versioningTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the default KIND_NODE_IMAGE in Taskfiles, pinned to its offset from the newest minor (latest-0 without a comment)",
+      "managerFilePatterns": [
+        "/^Taskfile\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\.KIND_NODE_IMAGE\\s*\\|\\s*default\\s+\"kindest/node:(?<currentValue>v[^\"@]+)\"(?:[^\\n#]*# renovate: kind-node (?<offset>latest-\\d+))?"
+      ],
+      "depNameTemplate": "kindest/node {{#if offset}}{{{offset}}}{{else}}latest-0{{/if}}",
+      "packageNameTemplate": "kindest/node",
+      "datasourceTemplate": "custom.kind-node",
+      "extractVersionTemplate": "^{{#if offset}}{{{offset}}}{{else}}latest-0{{/if}}/(?<version>.+)$",
       "versioningTemplate": "docker"
     }
   ]
