@@ -124,17 +124,18 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Update the Kubernetes versions of the e2e matrix, each pinned to its offset from the newest minor",
+      "description": "Update the Kubernetes versions of the e2e matrix (list entries and include entries), each pinned to its offset from the newest minor (include entries: latest-0 without a comment)",
       "managerFilePatterns": [
         "/^\\.github/workflows/e2e\\.ya?ml$/"
       ],
       "matchStrings": [
-        "'(?<currentValue>v[^']+)' # renovate: kind-node (?<offset>latest-\\d+)"
+        "'(?<currentValue>v[^']+)' # renovate: kind-node (?<offset>latest-\\d+)",
+        "\\bkubernetes:[ \\t]*[\"']?(?<currentValue>v\\d[^\"'\\s#]*)[\"']?(?:[ \\t]*# renovate: kind-node (?<offset>latest-\\d+))?"
       ],
-      "depNameTemplate": "kindest/node {{{offset}}}",
+      "depNameTemplate": "kindest/node {{#if offset}}{{{offset}}}{{else}}latest-0{{/if}}",
       "packageNameTemplate": "kindest/node",
       "datasourceTemplate": "custom.kind-node",
-      "extractVersionTemplate": "^{{{offset}}}/(?<version>.+)$",
+      "extractVersionTemplate": "^{{#if offset}}{{{offset}}}{{else}}latest-0{{/if}}/(?<version>.+)$",
       "versioningTemplate": "docker"
     },
     {

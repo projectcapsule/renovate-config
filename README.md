@@ -107,7 +107,7 @@ Renovate then opens PRs that bump the value after the `=` or `:`, keeping the co
 
 #### Kubernetes versions in the e2e matrix
 
-A regex manager defined in this config, backed by the custom datasource `custom.kind-node`, keeps the Kubernetes versions of an e2e matrix on the newest minors that kind publishes. It only reads `.github/workflows/e2e.yml` (or `e2e.yaml`), and only lines with a `# renovate: kind-node latest-<n>` comment.
+A regex manager defined in this config, backed by the custom datasource `custom.kind-node`, keeps the Kubernetes versions of an e2e matrix on the newest minors that kind publishes. It only reads `.github/workflows/e2e.yml` (or `e2e.yaml`), and there only matrix list entries with a `# renovate: kind-node latest-<n>` comment and `kubernetes: v...` entries under `include`.
 
 Put each version on its own line, in single quotes, with the comment on the same line:
 
@@ -123,7 +123,15 @@ strategy:
 
 `latest-<n>` is how many minors the line stays behind the newest one: `latest-0` is the newest minor, `latest-1` the one before it. Each line gets the highest patch release of its minor. When kind publishes a new minor, every line moves up by one, so the matrix keeps its size. To test more or fewer minors, add or remove lines.
 
-The datasource reads the 100 most recently updated [`kindest/node`](https://hub.docker.com/r/kindest/node/tags) tags from Docker Hub and ignores pre-releases. All lines are updated in one PR (group `e2e-kubernetes-versions`).
+A `kubernetes: <version>` key with the version on the same line, as used in `matrix.include`, is updated too. The quotes are optional. Without a comment, the entry follows the newest minor (`latest-0`). To stay behind it, add the comment at the end of the line:
+
+```yaml
+    include:
+      - kubernetes: v1.36.4 # renovate: kind-node latest-1
+        mode: capsule
+```
+
+The datasource reads the 100 most recently updated [`kindest/node`](https://hub.docker.com/r/kindest/node/tags) tags from Docker Hub and ignores pre-releases. All entries are updated in one PR (group `e2e-kubernetes-versions`).
 
 The 14-day release age for `custom.regex` also applies here. The datasource reports each tag's push date (`tag_last_pushed`) as its release timestamp, so Renovate opens the PR on its own once a version is 14 days old. If kind pushes a tag again, its waiting period restarts.
 
